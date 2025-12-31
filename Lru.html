@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LRU Cache Visualizer</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      background: radial-gradient(circle at top, #0f2027, #203a43, #2c5364);
+      color: #f5f5f5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: start;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 10px;
+      text-shadow: 0 0 10px #00e0ff;
+    }
+
+    .controls {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 15px 20px;
+      border-radius: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 20px;
+      box-shadow: 0 0 10px rgba(0, 224, 255, 0.3);
+    }
+
+    input {
+      padding: 8px 10px;
+      border: none;
+      border-radius: 6px;
+      outline: none;
+      font-size: 0.9rem;
+      background: #1a2b3c;
+      color: #fff;
+      width: 100px;
+    }
+
+    button {
+      background: linear-gradient(135deg, #00e0ff, #0072ff);
+      border: none;
+      padding: 8px 15px;
+      border-radius: 6px;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: linear-gradient(135deg, #00e0ff, #00b8ff);
+      transform: scale(1.05);
+    }
+
+    .cache-container {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    .cache-item {
+      background: rgba(0, 224, 255, 0.1);
+      border: 2px solid #00e0ff;
+      border-radius: 10px;
+      padding: 10px 15px;
+      min-width: 60px;
+      text-align: center;
+      font-weight: 500;
+      position: relative;
+      transition: all 0.4s ease-in-out;
+      box-shadow: 0 0 10px rgba(0, 224, 255, 0.3);
+    }
+
+    .cache-item.recent {
+      box-shadow: 0 0 20px #00ffcc;
+      background: rgba(0, 255, 204, 0.15);
+    }
+
+    .cache-item.evicted {
+      background: rgba(255, 0, 0, 0.2);
+      border-color: #ff4b4b;
+      opacity: 0;
+      transform: scale(0.5);
+    }
+
+    .message {
+      margin-top: 20px;
+      font-size: 1rem;
+      text-align: center;
+      color: #00e0ff;
+      min-height: 24px;
+      transition: 0.3s;
+    }
+
+    .stats {
+      margin-top: 10px;
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      font-size: 0.9rem;
+      opacity: 0.9;
+    }
+
+    @keyframes shake {
+      0% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+      75% { transform: translateX(-5px); }
+      100% { transform: translateX(0); }
+    }
+  </style>
+</head>
+<body>
+  <h1>🚀 LRU Cache Visualizer</h1>
+
+  <div class="controls">
+    <input id="keyInput" type="text" placeholder="Key" />
+    <input id="valueInput" type="text" placeholder="Value" />
+    <input id="sizeInput" type="number" placeholder="Cache Size" min="1" />
+    <button onclick="put()">Insert</button>
+    <button onclick="get()">Access</button>
+    <button onclick="reset()">Reset</button>
+  </div>
+
+  <div class="message" id="message"></div>
+
+  <div class="cache-container" id="cacheContainer"></div>
+
+  <div class="stats">
+    <div>Hits: <span id="hits">0</span></div>
+    <div>Misses: <span id="misses">0</span></div>
+  </div>
+
+  <script>
+    let cache = new Map();
+    let capacity = 3;
+    let hits = 0, misses = 0;
+
+    function updateCacheDisplay(evictedKey = null) {
+      const container = document.getElementById("cacheContainer");
+      container.innerHTML = "";
+
+      cache.forEach((value, key) => {
+        const div = document.createElement("div");
+        div.classList.add("cache-item");
+        div.innerHTML = `<b>${key}</b><br/>${value}`;
+        if (key === evictedKey) div.classList.add("evicted");
+        container.appendChild(div);
+      });
+    }
+
+    function showMessage(msg, color = "#00e0ff") {
+      const messageDiv = document.getElementById("message");
+      messageDiv.style.color = color;
+      messageDiv.innerText = msg;
+      messageDiv.style.animation = "shake 0.4s";
+      setTimeout(() => (messageDiv.style.animation = ""), 400);
+    }
+
+    function put() {
+      const key = document.getElementById("keyInput").value.trim();
+      const value = document.getElementById("valueInput").value.trim();
+      const sizeInput = document.getElementById("sizeInput").value;
+
+      if (!key || !value) {
+        showMessage("Please enter both key and value.", "#ffcc00");
+        return;
+      }
+      if (sizeInput) capacity = parseInt(sizeInput);
+
+      if (cache.has(key)) {
+        cache.delete(key);
+        cache.set(key, value);
+        showMessage(`Updated existing key "${key}"`, "#00ffcc");
+      } else {
+        if (cache.size >= capacity) {
+          const oldestKey = cache.keys().next().value;
+          cache.delete(oldestKey);
+          showMessage(`Evicted key "${oldestKey}"`, "#ff4b4b");
+        } else {
+          showMessage(`Inserted key "${key}"`, "#00e0ff");
+        }
+        cache.set(key, value);
+      }
+      updateCacheDisplay();
+    }
+
+    function get() {
+      const key = document.getElementById("keyInput").value.trim();
+      if (!key) {
+        showMessage("Please enter a key to access.", "#ffcc00");
+        return;
+      }
+      if (cache.has(key)) {
+        const value = cache.get(key);
+        cache.delete(key);
+        cache.set(key, value);
+        hits++;
+        showMessage(`Cache Hit! Key "${key}" moved to front.`, "#00ffcc");
+      } else {
+        misses++;
+        showMessage(`Cache Miss for key "${key}"`, "#ffcc00");
+      }
+      updateCacheDisplay();
+      document.getElementById("hits").innerText = hits;
+      document.getElementById("misses").innerText = misses;
+    }
+
+    function reset() {
+      cache.clear();
+      hits = misses = 0;
+      updateCacheDisplay();
+      document.getElementById("hits").innerText = 0;
+      document.getElementById("misses").innerText = 0;
+      showMessage("Cache Reset.", "#00e0ff");
+    }
+
+    updateCacheDisplay();
+  </script>
+</body>
+</html>
